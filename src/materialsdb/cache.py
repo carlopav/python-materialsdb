@@ -42,11 +42,20 @@ def get_by_id(root: etree._Element, id: str) -> Optional[etree._Element]:
     return None
 
 
+def as_number(value, default=-1.0) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def require_update(cached_company, company) -> bool:
     if cached_company is None:
         return True
     for attrib in ["LastKnownDate", "KnownVersion"]:
-        if company.get(attrib) > cached_company.get(attrib):
+        # Both are numbers held in XML attributes: comparing them as strings
+        # makes "9" look newer than "41".
+        if as_number(company.get(attrib)) > as_number(cached_company.get(attrib)):
             return True
     return False
 
@@ -89,10 +98,13 @@ def update_producers_from_index(index):
         if not require_update(cached_producer, company) and producer_path.exists():
             existing.append(producer_path)
             continue
-        if cached_producer:
+        # An lxml element without children is falsy, so `if cached_producer:`
+        # never ran and stale files were left behind when an href changed.
+        if cached_producer is not None:
             cached_path = producers_dir / pathlib.Path(cached_producer.get("href")).name
-            deleted.append(cached_path)
-            cached_path.unlink(True)
+            if cached_path != producer_path:
+                deleted.append(cached_path)
+                cached_path.unlink(True)
         has_index_update = True
         urllib.request.urlretrieve(company.get("href"), producer_path)
         updated.append(producer_path)
