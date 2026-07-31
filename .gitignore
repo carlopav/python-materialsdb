@@ -6,4 +6,4 @@ build
 dist
 materialsdb.egg-info
 Archives
-*.ifc
+*.ifc*.egg-info
