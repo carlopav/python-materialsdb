@@ -43,16 +43,16 @@ def get_materials(
         if not material_countries:
             yield material
             continue
-        for material_country in material_countries:
-            if not material_country == country:
-                break
-        else:
-            continue
         current_datetime = date_to_xml(datetime.datetime.now(tz=datetime.timezone.utc))
-        selling_from = material_country.sellingfrom
-        selling_until = getattr(material_country, "sellinguntil", None) or 10 ** 66
-        if selling_from < current_datetime and selling_until > current_datetime:
-            yield material
+        for material_country in material_countries:
+            # A `country` element without a name applies to every country.
+            if material_country.name and material_country.name != country:
+                continue
+            selling_from = material_country.sellingfrom
+            selling_until = getattr(material_country, "sellinguntil", None) or 10 ** 66
+            if selling_from < current_datetime < selling_until:
+                yield material
+                break
 
 
 def get_localized(values, lang, default):
