@@ -1,0 +1,3 @@
+recursive-include src/materialsdb/schema *.xsd *.dtd
+include src/materialsdb/ifc/*.json
+include LICENSE.md
