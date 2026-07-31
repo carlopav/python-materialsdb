@@ -55,30 +55,42 @@ def get_materials(
             yield material
 
 
+def get_localized(values, lang, default):
+    """Return the value for `lang`, else the language neutral one, else `default`.
+
+    The requested language has to win over the language neutral value: in
+    materialsdb files the neutral `<name>` is written first, before the
+    translations, so a single pass that accepts both returns the neutral value
+    every time and translations are never reachable."""
+    for value in values:
+        if value.lang == lang:
+            return value
+    for value in values:
+        if not value.lang:
+            return value
+    return default
+
+
 def get_material_name(material: Material, lang: str) -> TLocalizedString:
-    name = TLocalizedString("")
-    for name in material.information.names.name:
-        if name.lang == lang or not name.lang:
-            return name
-    return name
+    return get_localized(
+        material.information.names.name, lang, TLocalizedString("")
+    )
 
 
 def get_material_description(material: Material, lang: str) -> TLocalizedString:
-    description = TLocalizedString("")
     explanations = getattr(material.information, "explanations", None)
-    for description in getattr(explanations, "explanation", ()):
-        if description.lang == lang:
-            return description
-    return description
+    return get_localized(
+        getattr(explanations, "explanation", ()), lang, TLocalizedString("")
+    )
 
 
 def get_material_webinfo(material: Material, lang: str) -> Webinfo:
-    webinfo = Webinfo(Mimetype(""), "", "", lang=ISO639_1(lang))
     webinfos = getattr(material.information, "webinfos", None)
-    for webinfo in getattr(webinfos, "webinfo", ()):
-        if webinfo.lang == lang:
-            return webinfo
-    return webinfo
+    return get_localized(
+        getattr(webinfos, "webinfo", ()),
+        lang,
+        Webinfo(Mimetype(""), "", "", lang=ISO639_1(lang)),
+    )
 
 
 def get_material_layers(material: Material) -> Generator[Layer, None, None]:
